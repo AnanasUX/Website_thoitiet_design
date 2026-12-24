@@ -7070,7 +7070,56 @@ useEffect(() => {
               .catch(() => null),
             fetch(`https://api.openweathermap.org/data/2.5/uvi?lat=${lat}&lon=${lon}&appid=${apiKey}`).then(r => r.json()).catch(() => ({ value: 0 })),
             fetch(`https://api.openweathermap.org/geo/1.0/reverse?lat=${lat}&lon=${lon}&limit=1&appid=${apiKey}`).then(r => r.json()).catch(() => [])
-          ]).then(([weather, forecast, aqi, weatherNewsRaw, geoReverse, uviRes, owmGeo]) => {
+          ]).then(async ([weather, forecast, aqi, weatherNewsRaw, geoReverse, uviRes, owmGeo]) => {
+          // Fallback tự động sang Open-Meteo khi OpenWeatherMap bị 429/401 hoặc lỗi
+          if (weather?.main?.temp === undefined) {
+            try {
+              const omRes = await fetch(
+                `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&hourly=temperature_2m,precipitation_probability,weather_code&timezone=auto`
+              ).then(r => r.json());
+              if (omRes?.current?.temperature_2m !== undefined) {
+                const wmoToDesc = (code: number): [string, string] => {
+                  if (code === 0) return ["trời quang", "01d"];
+                  if (code <= 3) return ["có mây", "02d"];
+                  if (code <= 48) return ["sương mù", "50d"];
+                  if (code <= 67) return ["mưa nhẹ", "10d"];
+                  if (code <= 77) return ["tuyết nhẹ", "13d"];
+                  if (code <= 82) return ["mưa rào", "09d"];
+                  return ["dông bão", "11d"];
+                };
+                const [desc, icon] = wmoToDesc(omRes.current.weather_code ?? 0);
+                weather = {
+                  main: {
+                    temp: omRes.current.temperature_2m,
+                    feels_like: omRes.current.apparent_temperature ?? omRes.current.temperature_2m,
+                    humidity: omRes.current.relative_humidity_2m ?? 70
+                  },
+                  wind: { speed: (omRes.current.wind_speed_10m ?? 10) / 3.6 },
+                  visibility: 10000,
+                  weather: [{ description: desc, icon }]
+                };
+                const times = omRes.hourly?.time || [];
+                const temps = omRes.hourly?.temperature_2m || [];
+                const pops = omRes.hourly?.precipitation_probability || [];
+                const codes = omRes.hourly?.weather_code || [];
+                const nowMs = Date.now();
+                const list = [];
+                for (let k = 0; k < times.length; k++) {
+                  const dt = Math.floor(new Date(times[k]).getTime() / 1000);
+                  if (dt * 1000 >= nowMs - 3600 * 1000 && list.length < 40) {
+                    const [hDesc, hIcon] = wmoToDesc(codes[k] ?? 0);
+                    list.push({
+                      dt,
+                      main: { temp: temps[k] ?? omRes.current.temperature_2m },
+                      pop: (pops[k] ?? 0) / 100,
+                      weather: [{ description: hDesc, icon: hIcon }]
+                    });
+                  }
+                }
+                forecast = { list };
+              }
+            } catch {}
+          }
           const c_temp = Math.round(weather.main?.temp || 0);
           const feels_like = Math.round(weather.main?.feels_like || 0);
           const humidity = weather.main?.humidity || 0;
