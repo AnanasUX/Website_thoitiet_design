@@ -4658,7 +4658,20 @@ function MarketSection() {
         let finalGoldData = [];
         let chartBasePrice = 14410000;
 
-        if (pqRes.status === 'fulfilled' && pqRes.value.ok) {
+        // 0. Ưu tiên đọc từ file tĩnh cùng tên miền (cập nhật tự động bởi GitHub Actions, 0ms, không bị CORS/403)
+        try {
+          const staticRes = await fetch(`./data/gold.json?_t=${Date.now()}`, { signal: controller.signal });
+          if (staticRes.ok) {
+            const staticJson = await staticRes.json();
+            if (staticJson && Array.isArray(staticJson.data) && staticJson.data.length > 0) {
+              finalGoldData = staticJson.data;
+              const npq = finalGoldData.find((i: any) => i.productType === 'NPQ') || finalGoldData[1];
+              if (npq?.priceOut) chartBasePrice = npq.priceOut;
+            }
+          }
+        } catch {}
+
+        if (finalGoldData.length === 0 && pqRes.status === 'fulfilled' && pqRes.value.ok) {
           try {
             const pqJson = await pqRes.value.json();
             if (pqJson && pqJson.data) {
