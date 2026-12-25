@@ -4658,22 +4658,48 @@ function MarketSection() {
         let finalGoldData = [];
         let chartBasePrice = 14410000;
 
-        if (pqRes.status === 'fulfilled') {
-          const pqJson = await pqRes.value.json();
-          if (pqJson && pqJson.data) {
-            const keys = ['24K', 'NPQ', 'SJC'];
-            const filtered = pqJson.data.filter((item: any) => keys.includes(item.productType));
-            if (filtered.length > 0) {
-              const fallback = [
-                { productType: '24K', productTypeName: 'Vàng trang sức 999.9', priceIn: 13750000, priceOut: 14250000 },
-                { productType: 'NPQ', productTypeName: 'Nhẫn tròn Phú Quý 999.9', priceIn: 14050000, priceOut: 14350000 },
-                { productType: 'SJC', productTypeName: 'Vàng miếng SJC', priceIn: 14050000, priceOut: 14380000 }
-              ];
-              finalGoldData = keys.map(k => filtered.find((i:any) => i.productType === k) || fallback.find((i:any) => i.productType === k));
-              const npq = finalGoldData.find((i: any) => i.productType === 'NPQ') || finalGoldData[1];
-              chartBasePrice = npq.priceOut;
+        if (pqRes.status === 'fulfilled' && pqRes.value.ok) {
+          try {
+            const pqJson = await pqRes.value.json();
+            if (pqJson && pqJson.data) {
+              const keys = ['24K', 'NPQ', 'SJC'];
+              const filtered = pqJson.data.filter((item: any) => keys.includes(item.productType));
+              if (filtered.length > 0) {
+                const fallback = [
+                  { productType: '24K', productTypeName: 'Vàng trang sức 999.9', priceIn: 13750000, priceOut: 14250000 },
+                  { productType: 'NPQ', productTypeName: 'Nhẫn tròn Phú Quý 999.9', priceIn: 14050000, priceOut: 14350000 },
+                  { productType: 'SJC', productTypeName: 'Vàng miếng SJC', priceIn: 14050000, priceOut: 14380000 }
+                ];
+                finalGoldData = keys.map(k => filtered.find((i:any) => i.productType === k) || fallback.find((i:any) => i.productType === k));
+                const npq = finalGoldData.find((i: any) => i.productType === 'NPQ') || finalGoldData[1];
+                chartBasePrice = npq.priceOut;
+              }
             }
-          }
+          } catch {}
+        }
+
+        // Fallback sang vang.today khi Worker bị Cloudflare Challenge hoặc lỗi
+        if (finalGoldData.length === 0) {
+          try {
+            const vtRes = await fetch('https://www.vang.today/api/prices', { signal: controller.signal });
+            if (vtRes.ok) {
+              const vtJson = await vtRes.json();
+              const p = vtJson?.prices;
+              if (p) {
+                const jw = p.DOJINHTV || p.PQHN24NTT;
+                const ring = p.SJ9999 || p.BT9999NTT;
+                const sjc = p.SJL1L10 || p.VNGSJC;
+                if (jw && ring && sjc) {
+                  finalGoldData = [
+                    { productType: '24K', productTypeName: 'Vàng trang sức 999.9', priceIn: Math.round(jw.buy / 10), priceOut: Math.round(jw.sell / 10) },
+                    { productType: 'NPQ', productTypeName: 'Nhẫn tròn Phú Quý 999.9', priceIn: Math.round(ring.buy / 10), priceOut: Math.round(ring.sell / 10) },
+                    { productType: 'SJC', productTypeName: 'Vàng miếng SJC', priceIn: Math.round(sjc.buy / 10), priceOut: Math.round(sjc.sell / 10) }
+                  ];
+                  chartBasePrice = finalGoldData[1].priceOut;
+                }
+              }
+            }
+          } catch {}
         }
         
         if (finalGoldData.length === 0) {
