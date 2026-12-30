@@ -1,24 +1,24 @@
 {
-  "updatedAt": "2026-12-29T22:30:26.449Z",
+  "updatedAt": "2026-12-30T03:07:09.338Z",
   "source": "vang.today",
   "data": [
     {
       "productType": "24K",
       "productTypeName": "Vàng trang sức 999.9",
-      "priceIn": 12970000,
-      "priceOut": 13370000
+      "priceIn": 12850000,
+      "priceOut": 13300000
     },
     {
       "productType": "NPQ",
       "productTypeName": "Nhẫn tròn Phú Quý 999.9",
-      "priceIn": 13020000,
-      "priceOut": 13420000
+      "priceIn": 12820000,
+      "priceOut": 13220000
     },
     {
       "productType": "SJC",
       "productTypeName": "Vàng miếng SJC",
-      "priceIn": 13040000,
-      "priceOut": 13440000
+      "priceIn": 12840000,
+      "priceOut": 13240000
     }
   ]
 }
