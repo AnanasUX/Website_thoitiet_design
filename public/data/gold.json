@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-30T23:51:01.667Z",
+  "updatedAt": "2026-12-31T04:02:45.144Z",
   "source": "vang.today",
   "data": [
     {
@@ -11,14 +11,14 @@
     {
       "productType": "NPQ",
       "productTypeName": "Nhẫn tròn Phú Quý 999.9",
-      "priceIn": 12900000,
-      "priceOut": 13300000
+      "priceIn": 12890000,
+      "priceOut": 13290000
     },
     {
       "productType": "SJC",
       "productTypeName": "Vàng miếng SJC",
-      "priceIn": 12920000,
-      "priceOut": 13320000
+      "priceIn": 12910000,
+      "priceOut": 13310000
     }
   ]
 }
